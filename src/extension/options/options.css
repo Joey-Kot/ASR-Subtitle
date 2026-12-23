@@ -570,7 +570,8 @@ input[type='checkbox']:checked::after {
 #current.active {
   color: var(--accent);
 }
-#current {
+#current,
+.truncate {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -758,6 +759,9 @@ h2 {
   justify-content: start;
   text-align: left;
 }
+.engine-tools .truncate {
+  font-size: 0.82rem;
+}
 .how strong {
   display: block;
   margin-bottom: 0.35rem;
@@ -813,13 +817,19 @@ h2 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.connection small,
-.provider-label small {
+.connection small {
   font-size: 0.9rem;
   font-weight: 400;
 }
+.provider-label strong,
 .provider-label small {
   display: block;
+}
+.provider-label strong {
+  font-size: 0.92rem;
+}
+.provider-label small {
+  font-size: 0.82rem;
 }
 .tag,
 .connection small:not(:first-of-type) {

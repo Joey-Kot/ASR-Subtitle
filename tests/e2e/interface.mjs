@@ -12,6 +12,14 @@ const labels = {
   fr: ['Moteurs ASR', 'Créer un Provider', 'API de texte', 'Sous-titres', 'Audio et réseau'],
 }
 const gateway = 'text-gateway.test'
+async function checkTooltip(page, selector, expected) {
+  const target = page.locator(selector)
+  await target.hover()
+  assert.equal(await target.getAttribute('title'), null)
+  assert.match(await page.innerText('.overflow-tooltip:popover-open'), expected)
+  await page.mouse.move(0, 0)
+  assert.equal(await page.locator('.overflow-tooltip:popover-open').count(), 0)
+}
 await browserTest(
   async ({ options: p, lab, errors }) => {
     await p.waitForSelector('#endpoint')
@@ -29,6 +37,12 @@ await browserTest(
       ),
     )
     await p.fill('#key', 'unsaved')
+    await checkTooltip(p, '.brand-mark', /^ASR Subtitle · v/)
+    await checkTooltip(p, '#theme', /^System · Switch theme$/)
+    await checkTooltip(p, '.key .visibility', /^Show$/)
+    await p.click('.key .visibility')
+    await checkTooltip(p, '.key .visibility', /^Hide$/)
+    await p.click('.key .visibility')
     const model = await p.inputValue('#param-model')
     const theme = () => p.locator('html').getAttribute('data-theme')
     const isDark = () =>
@@ -188,7 +202,9 @@ await browserTest(
     await p.waitForSelector('.connection .in-use')
     assert.equal(lab.activity.texts.length, 1)
     assert.equal(await p.innerText('.connection > span'), 'OpenAI · Responses')
+    await checkTooltip(p, '.connection small:first-of-type', /^test-model$/)
     await p.click('#nav-generate')
+    await checkTooltip(p, '.realtime', /^只接受同一会话/)
     const spec = JSON.parse(await readFile('src/asr/presets/binary.json'))
     spec.endpoint = lab.ws + '/live'
     spec.auth = { kind: 'header', name: 'Authorization', prefix: 'Bearer ' }
@@ -302,4 +318,61 @@ await browserTest(
     origins: ['http://' + gateway + '/*'],
     extraArgs: ['--host-resolver-rules=MAP ' + gateway + ' 127.0.0.1', '--no-proxy-server'],
   },
+)
+
+const host = 'workspace-with-a-long-name.example.test'
+await browserTest(
+  async ({ options: p, errors }) => {
+    const name = 'Qwen 3.8 LiveTranslate Flash Realtime'
+    const preset = p.getByRole('button', { name, exact: true })
+    const tip = p.locator('.overflow-tooltip:popover-open')
+    await preset.hover()
+    assert.equal(await tip.innerText(), name)
+    assert.equal(await tip.getAttribute('data-placement'), 'right')
+    await preset.click()
+    assert.equal(await tip.count(), 0)
+    await p.fill('#param-workspaceId', 'demo')
+    await p.fill('#endpoint', 'wss://' + host + '/live')
+    await p.fill('#key', 'demo')
+    await p.click('#activate')
+    const card = p.locator('.provider-item')
+    await checkTooltip(p, '#current', /^Qwen 3.8 LiveTranslate Flash Realtime$/)
+    await checkTooltip(p, '.probe-saved', /Charges may apply/)
+    for (const [selector, text] of [
+      ['strong', name],
+      ['small', host],
+    ]) {
+      const label = card.locator(selector)
+      await label.hover()
+      assert(
+        await label.evaluate(
+          (el) =>
+            el.scrollWidth > el.clientWidth &&
+            getComputedStyle(el).textOverflow === 'ellipsis' &&
+            el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+        ),
+      )
+      assert.equal(await tip.innerText(), text)
+    }
+    await p.mouse.move(0, 0)
+    assert.equal(await tip.count(), 0)
+    await p.locator('.probe-saved').focus()
+    await p.keyboard.press('Shift+Tab')
+    assert.equal(await tip.innerText(), name)
+    await p.keyboard.press('Escape')
+    assert.equal(await tip.count(), 0)
+
+    await p.emulateMedia({ colorScheme: 'dark' })
+    await p.setViewportSize({ width: 390, height: 800 })
+    await preset.hover()
+    assert.equal(await tip.innerText(), name)
+    assert.match(await tip.getAttribute('data-placement'), /top|bottom/)
+    const rect = await tip.boundingBox()
+    assert(rect.x >= 0 && rect.x + rect.width <= 390 && rect.y >= 0 && rect.y + rect.height <= 800)
+    await p.getByRole('button', { name: 'OpenAI Realtime', exact: true }).hover()
+    assert.equal(await tip.count(), 0)
+    assert.deepEqual(errors, [])
+    console.log('Single-line ASR labels, hover and keyboard tooltips, narrow viewport placement')
+  },
+  { origins: ['https://' + host + '/*', 'wss://' + host + '/*'] },
 )

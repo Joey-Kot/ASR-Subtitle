@@ -39,6 +39,7 @@ import { binding, keyFor, tuningKey, type Report } from '../../infra/storage'
 import { calibratedOffset, fallbackOffset, offsetLabel } from '../../captions/calibration'
 import { assert, uuid } from '../../infra/common'
 import { rpc, trusted, type Status } from '../messages'
+import { setTooltip } from '../tooltip'
 
 let row = fresh(),
   token = '',
@@ -151,19 +152,29 @@ function params(parent: HTMLElement) {
       )
     const targetLanguage =
       preset &&
-      p.id === 'target_language' &&
+      (p.id === 'target_language' || p.id === 'targetLanguage') &&
       p.type === 'select' &&
       p.required &&
-      p.choices!.every((code) => /^[a-z]{2}$/.test(code))
+      p.choices!.every((code) => /^[a-z]{2,3}$/.test(code))
+    // Keep the two wire values in the exported workflow, even though the UI is a switch.
+    const vadSwitch =
+      preset &&
+      p.type === 'select' &&
+      p.choices?.length === 2 &&
+      p.choices[0] === 'server_vad' &&
+      p.choices[1] === 'speaker_detection'
     let el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     const id = 'param-' + p.id
-    if (p.type === 'select' || p.type === 'multi_select') {
+    if (vadSwitch || p.type === 'boolean') {
+      el = makeInput('', id, 'checkbox')
+      el.checked = vadSwitch ? start === 'server_vad' : !!start
+    } else if (p.type === 'select' || p.type === 'multi_select') {
       const choices = p.choices!.map((x): [string, () => string] => [x, () => x])
-      if (targetLanguage) choices.unshift(['', () => t('请选择目标语言')])
+      if (targetLanguage && !p.default) choices.unshift(['', () => t('请选择目标语言')])
       else if (p.type === 'select' && !p.required) choices.unshift(['', () => t('未指定')])
       const list = select(choices, String(start ?? ''), id)
       if (targetLanguage) {
-        list.options[0].disabled = true
+        if (!p.default) list.options[0].disabled = true
         onLanguage(list, () => {
           const names = new Intl.DisplayNames(document.documentElement.lang, { type: 'language' })
           for (const option of list.options) {
@@ -177,9 +188,6 @@ function params(parent: HTMLElement) {
         for (const op of list.options) op.selected = Array.isArray(start) && start.includes(op.value)
       }
       el = list
-    } else if (p.type === 'boolean') {
-      el = makeInput('', id, 'checkbox')
-      el.checked = !!start
     } else if (p.type === 'json_array' || p.type === 'json_object') {
       el = textarea(start == null ? '' : JSON.stringify(start, null, 2), id, 4)
     } else {
@@ -190,9 +198,10 @@ function params(parent: HTMLElement) {
       if (p.type === 'number') el.step = 'any'
     }
     const label = targetLanguage ? '目标语言' : p.label
-    const help = targetLanguage ? '选择字幕译文的语言，不影响原声语种。' : p.help
+    const help =
+      targetLanguage && p.id === 'target_language' ? '选择字幕译文的语言，不影响原声语种。' : p.help
     const group = field(
-      () => (preset ? t(label) : label) + (p.required ? ' *' : ''),
+      () => (preset ? t(label) : label) + (p.required && !vadSwitch ? ' *' : ''),
       el,
       help && !preset ? () => help : help,
       p.type.startsWith('json_'),
@@ -201,7 +210,8 @@ function params(parent: HTMLElement) {
     parent.append(group)
     el.oninput = () => {
       let v: any = el.value
-      if (el instanceof HTMLInputElement && el.type === 'checkbox') v = el.checked
+      if (el instanceof HTMLInputElement && el.type === 'checkbox')
+        v = vadSwitch ? (el.checked ? 'server_vad' : 'speaker_detection') : el.checked
       if (el instanceof HTMLInputElement && el.type === 'number' && v !== '') v = el.valueAsNumber
       if (el instanceof HTMLSelectElement && el.multiple)
         v = Array.from(el.selectedOptions, (o) => o.value)
@@ -527,23 +537,17 @@ function list(parent: HTMLElement) {
     const selected = c.selected?.id === p.id
     const card = btn('', () => openRow(p), p.id === row.id ? 'provider-item picked' : 'provider-item')
     const detail = node('div', 'provider-label')
-    const title = node('strong', '', () => p.label)
+    const title = node('strong', 'truncate', () => p.label)
     const host = resolveEndpoint(p.spec, p.values).host
     detail.append(
       title,
-      node('small', '', () => host),
+      node('small', 'truncate', () => host),
     )
     card.append(icon('wave'), detail)
     card.setAttribute('aria-pressed', String(p.id === row.id))
     onLanguage(card, () => {
-      card.title = [
-        p.label,
-        p.source === 'generated' ? 'AI' : t(p.source === 'import' ? '导入' : '手动'),
-        p.values.model,
-        host,
-      ]
-        .filter(Boolean)
-        .join(' · ')
+      const source = p.source === 'generated' ? 'AI' : t(p.source === 'import' ? '导入' : '手动')
+      card.setAttribute('aria-description', [source, p.values.model].filter(Boolean).join(' · '))
     })
     const badge = node('small', '', reportLabel(p.revision, c.tests[tuningKey(p)]))
     badge.id = 'report-' + p.id + '-' + p.revision
@@ -567,7 +571,7 @@ function list(parent: HTMLElement) {
       'subtle',
     )
     onLanguage(probeSaved, () => {
-      probeSaved.title = t('向 {0} 发送两句内置样本，可能计费', p.label)
+      setTooltip(probeSaved, t('向 {0} 发送两句内置样本，可能计费', p.label))
     })
     probeSaved.classList.add('probe-saved')
     meta.append(probeSaved)
@@ -619,10 +623,16 @@ export function renderProvider() {
     paste.setAttribute('aria-expanded', 'true')
     form.editor.focus()
   }
+  function presetButton(label: string, spec: ProviderSpec) {
+    const button = btn(label, () => openRow(fresh(spec)), 'soft', '', 'plus')
+    button.querySelector('span')!.classList.add('truncate')
+    return button
+  }
   tools.append(
-    btn('OpenAI 实时', () => openRow(fresh()), 'soft', '', 'plus'),
-    btn('OpenAI 实时翻译', () => openRow(fresh(builtins[2])), 'soft', '', 'plus'),
-    btn('二进制模板', () => openRow(fresh(builtins[1])), 'soft', '', 'plus'),
+    presetButton('OpenAI 实时', builtins[0]),
+    presetButton('OpenAI 实时翻译', builtins[2]),
+    presetButton(builtins[3].name, builtins[3]),
+    presetButton('二进制模板', builtins[1]),
     paste,
     btn('AI 生成', () => state.go('generate'), 'soft', '', 'sparkle'),
   )

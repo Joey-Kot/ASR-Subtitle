@@ -5,6 +5,7 @@ import { languages, isLanguage } from '../../infra/language'
 import { onLanguage, setLanguage, setText, t } from './i18n'
 import { app, area, btn, node, state, perform, $, select, update } from './ui'
 import { openCurrent, renderProvider } from './provider'
+import { bindTooltips, setTooltip } from '../tooltip'
 import { renderStyle, renderNetwork, leaveStyle } from './appearance'
 import { leaveText, renderGenerate, renderText } from './text'
 
@@ -43,8 +44,7 @@ function themeControl() {
     const root = document.documentElement
     root.dataset.theme = theme
     root.classList.toggle('dark', theme === 'system' ? prefersDark.matches : theme === 'dark')
-    control.title = t(names[theme]) + ' · ' + t('切换主题')
-    control.setAttribute('aria-label', control.title)
+    setTooltip(control, t(names[theme]) + ' · ' + t('切换主题'), 'aria-label')
     control.replaceChildren(icon(theme))
   }
   prefersDark.addEventListener('change', render)
@@ -93,7 +93,7 @@ async function start() {
     </div>
   </main>`
   $('.brand-mark').append(icon('brand'))
-  $('.brand').title = 'ASR Subtitle · v' + chrome.runtime.getManifest().version
+  setTooltip($('.brand'), 'ASR Subtitle · v' + chrome.runtime.getManifest().version)
   $('.engine-status').prepend(icon('wave'))
   $('.language').prepend(icon('globe'))
   $('.header-controls').append(themeControl())
@@ -142,12 +142,13 @@ async function start() {
       $('#current'),
       chosen ? () => t('已选用：{0}', chosen.label) + ' · v' + chosen.revision : '未选用 ASR',
     )
-    $('#current').title = chosen?.label ?? ''
+    setTooltip($('#current'), chosen?.label ?? '')
     $('#current').className = chosen ? 'active' : ''
     area().replaceChildren()
     window.scrollTo({ top: 0, behavior: 'instant' })
     void perform(() => item[3]())
   }
+  bindTooltips(document.body)
   await openCurrent()
 }
 void perform(start)

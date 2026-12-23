@@ -1,6 +1,7 @@
 import { playbackRanges } from '../captions/playback'
 import { offsetLabel } from '../captions/calibration'
 import { rpc, type PlaybackLabels } from './messages'
+import { bindTooltips, setTooltip } from './tooltip'
 
 export const offsetStyles = `
 .offset {
@@ -43,6 +44,7 @@ export function offsetControl(
   const name = document.createElement('span')
   bar.append(name)
   surface.append(bar)
+  const hideTooltip = bindTooltips(surface, signal)
   let timer = 0,
     area: Area | undefined
   function show() {
@@ -106,11 +108,9 @@ export function offsetControl(
     labels = next
     name.textContent = bar.hasAttribute('data-error') ? labels.unsaved : labels.offset
     bar.setAttribute('aria-label', labels.offset)
-    minus.title = labels.earlier
-    plus.title = labels.later
-    value.title = labels.reset.replace('{0}', offsetLabel(defaultMs))
-    minus.setAttribute('aria-label', labels.earlier)
-    plus.setAttribute('aria-label', labels.later)
+    setTooltip(minus, labels.earlier, 'aria-label')
+    setTooltip(plus, labels.later, 'aria-label')
+    setTooltip(value, labels.reset.replace('{0}', offsetLabel(defaultMs)))
   }
   function update(ms: number, baseline: number) {
     defaultMs = baseline
@@ -128,7 +128,7 @@ export function offsetControl(
     place(rect: Area | undefined, paused: boolean) {
       area = rect
       bar.hidden = !rect
-      if (!rect) return
+      if (!rect) return hideTooltip()
       if (bar.hasAttribute('data-paused') && !paused) show()
       bar.toggleAttribute('data-paused', paused)
       bar.toggleAttribute('data-compact', rect.width < 370)

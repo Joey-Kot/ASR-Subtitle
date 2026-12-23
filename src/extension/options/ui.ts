@@ -2,6 +2,7 @@ import { t, diagnostic, onLanguage, setText, placeholder, type Label } from './i
 import { icon, type Icon } from './icons'
 import { stylePicker } from './picker'
 import { rpc } from '../messages'
+import { setTooltip } from '../tooltip'
 import { accessFor, explain, Problem } from '../../infra/common'
 import { initial, type Settings } from '../../infra/storage'
 export const state = { config: initial, page: 'providers', go: (_page: string) => {} }
@@ -134,8 +135,7 @@ export function keyField(
   function describe() {
     const shown = el.type === 'text'
     toggle.setAttribute('aria-pressed', String(shown))
-    toggle.title = t(shown ? '隐藏' : '显示')
-    toggle.setAttribute('aria-label', toggle.title)
+    setTooltip(toggle, t(shown ? '隐藏' : '显示'), 'aria-label')
   }
   onLanguage(toggle, describe)
   wrap.append(el, toggle)

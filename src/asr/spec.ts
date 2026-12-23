@@ -6,7 +6,8 @@ import type { AudioSpec, Match, Param, Profile, ProviderSpec, SessionPlan, Value
 import oai from './presets/openai-realtime.json'
 import binary from './presets/binary.json'
 import translate from './presets/openai-realtime-translate.json'
-export const builtins = [oai, binary, translate] as ProviderSpec[]
+import qwen from './presets/qwen-livetranslate.json'
+export const builtins = [oai, binary, translate, qwen] as ProviderSpec[]
 export const capabilities = {
   sync: syncModes,
   transport: ['websocket', 'webrtc', 'dual'],

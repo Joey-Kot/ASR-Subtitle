@@ -100,6 +100,43 @@
 }
 ```
 
+## 示例 D：Qwen 3.8 LiveTranslate Flash Realtime
+
+[可复制的完整定义](../src/asr/presets/qwen-livetranslate.json)。使用北京地域的业务空间 ID 和 API Key。按[客户端事件协议](https://help.aliyun.com/zh/model-studio/live-translator-client-events)，开关控制 `session.audio.input.turn_detection.type`。默认 `server_vad`，关闭时切换为 `speaker_detection` 并省略 `silence_duration_ms`。两种模式均由服务端断句。通过助手消息的 `previous_item_id` 将译文关联到原声时间。
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "Qwen 3.8 LiveTranslate Flash Realtime",
+  "mode": "realtime_session",
+  "transport": "websocket",
+  "endpoint": "wss://{{param:workspaceId}}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model=qwen3.8-livetranslate-flash-realtime",
+  "auth": {"kind":"header","name":"Authorization","prefix":"Bearer "},
+  "params": [
+    {"id":"workspaceId","label":"业务空间 ID","type":"text","required":true,"help":"填写阿里云百炼北京地域的业务空间 ID，使用同地域的 API Key。"},
+    {"id":"targetLanguage","label":"目标语言","type":"select","required":true,"default":"en","choices":["zh","en","ar","de","fr","es","pt","id","it","ko","ru","th","vi","ja","tr","hi","ms","nl","ur","nb","sv","da","he","fi","pl","is","cs","fil","fa","yue","el","af","ast","be","bg","bn","bs","ca","ceb","et","gl","gu","hr","hu","jv","kk","kn","ky","lv","mk","ml","mr","pa","ro","sk","sl","sw","tg","az","uk"],"help":"选择字幕译文的语言，原声语种自动识别。"},
+    {"id":"turnDetection","label":"服务端 VAD","type":"select","required":true,"choices":["server_vad","speaker_detection"],"default":"server_vad","help":"开启时按静音时长断句，关闭时改用说话人检测。"},
+    {"id":"silenceDurationMs","label":"VAD 静音时长（毫秒）","type":"integer","required":true,"min":200,"max":2000,"default":1000,"when":{"id":"turnDetection","equals":"server_vad"},"help":"范围 200–2000 毫秒。数值越小，断句越频繁。"}
+  ],
+  "audio": [{"codec":"pcm_s16le","sampleRate":16000,"channels":1,"container":"raw","packetMs":100,"tailPolicy":"short"}],
+  "init": {"type":"session.update","session":{"audio":{"input":{"format":{"type":"pcm","sample_rate":"{{audio:rate}}"},"turn_detection":{"type":"{{param:turnDetection}}","silence_duration_ms":"{{param:silenceDurationMs}}"}}},"input_modalities":["audio"],"output_modalities":["text"],"translation":{"language":"{{param:targetLanguage}}"}}},
+  "ready": {"path":"type","equals":"session.updated"},
+  "turn": "server",
+  "frame": {"type":"input_audio_buffer.append","audio":"{{audio:base64}}"},
+  "finish": {"type":"session.finish"},
+  "sync": "linked_item",
+  "events": [
+    {"path":"type","equals":"input_audio_buffer.speech_started","kind":"speech","id":"item_id","startMs":"audio_start_ms","unit":"ms"},
+    {"path":"type","equals":"input_audio_buffer.speech_stopped","kind":"speech","id":"item_id","endMs":"audio_end_ms","unit":"ms"},
+    {"path":"type","equals":"conversation.item.created","when":{"path":"item.role","equals":"assistant"},"kind":"link","id":"item.id","sourceId":"previous_item_id"},
+    {"path":"type","equals":"response.text.delta","kind":"delta","id":"item_id","eventId":"event_id","text":"delta"},
+    {"path":"type","equals":"response.text.done","kind":"final","id":"item_id","eventId":"event_id","text":"text"},
+    {"path":"type","equals":"error","kind":"error","code":"error.code","text":"error.message"},
+    {"path":"type","equals":"session.finished","kind":"end"}
+  ]
+}
+```
+
 ## 字段和模板
 
 | 字段 | 约束 |

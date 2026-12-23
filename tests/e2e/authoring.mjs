@@ -55,6 +55,70 @@ await browserTest(async ({ lab, options: p, errors }) => {
     'Realtime Translate preset: 13 targets, localized selection, export, header, translated deltas, reload',
   )
 })
+await browserTest(async ({ lab, options: p, errors }) => {
+  const preset = JSON.parse(await readFile('src/asr/presets/qwen-livetranslate.json'))
+  const button = p.getByRole('button', { name: preset.name, exact: true })
+  await button.waitFor()
+  assert.equal(
+    await button.evaluate((el) => el.previousElementSibling.innerText),
+    'OpenAI Realtime Translate',
+  )
+  await button.click()
+  const vad = p.locator('#param-turnDetection')
+  const silence = p.locator('#param-silenceDurationMs')
+  const target = p.locator('#param-targetLanguage')
+  assert(await vad.isChecked())
+  assert.equal(await silence.inputValue(), '1000')
+  assert.equal(await target.inputValue(), 'en')
+  assert.equal(await target.locator('option:enabled').count(), 60)
+  await target.selectOption('yue')
+  await silence.fill('750')
+  await vad.uncheck()
+  assert(await silence.isHidden())
+  for (const locale of ['zh', 'de', 'ja', 'fr', 'en']) {
+    await p.selectOption('#language', locale)
+    assert.match(await target.locator('option:checked').innerText(), /\(yue\)$/)
+    assert(!(await vad.isChecked()))
+  }
+  await vad.check()
+  assert(await silence.isVisible())
+  assert.equal(await silence.inputValue(), '750')
+  await p.fill('#param-workspaceId', 'ws-demo')
+  assert.match(await p.innerText('#destination'), /ws-demo\.cn-beijing\.maas\.aliyuncs\.com/)
+  const downloaded = p.waitForEvent('download')
+  await p.getByRole('button', { name: 'Export definition' }).click()
+  assert.deepEqual(JSON.parse(await readFile(await (await downloaded).path())), preset)
+  await p.fill('#endpoint', lab.ws + '/api-ws/v1/realtime?simulate=qwen')
+  await p.fill('#key', 'demo')
+  await p.selectOption('#sample', 'en')
+  for (const enabled of [true, false]) {
+    await vad.setChecked(enabled)
+    await p.click('#probe')
+    await p.waitForSelector('#result.good', { timeout: 19_000 })
+    assert.equal(await p.innerText('#result .quote'), '你好。\n蓝天。')
+    assert.match(await p.innerText('#calibration'), /Timing matched/)
+    const report = lab.logs.at(-1)
+    assert(report.header && report.finished)
+    assert.equal(report.first, 3200)
+    assert.equal(report.commits, 0)
+    assert.deepEqual(report.session.audio.input.format, { type: 'pcm', sample_rate: 16000 })
+    assert.equal(report.session.translation.language, 'yue')
+    assert.deepEqual(
+      report.session.audio.input.turn_detection,
+      enabled ? { type: 'server_vad', silence_duration_ms: 750 } : { type: 'speaker_detection' },
+    )
+  }
+  await p.click('#activate')
+  await p.waitForSelector('#current.active')
+  await p.reload()
+  await vad.waitFor()
+  assert(!(await vad.isChecked()))
+  assert(await silence.isHidden())
+  assert.deepEqual(errors, [])
+  console.log(
+    'Qwen LiveTranslate: workspace, 60 targets, VAD switch, linked translations, export and reload',
+  )
+})
 await browserTest(async ({ lab, context, options: p, page, sw, client, id, tap, errors }) => {
   await p.selectOption('#language', 'zh')
   await p.getByRole('button', { name: /二进制模板/ }).click()

@@ -177,10 +177,16 @@ export async function local() {
       const obj = isBinary ? {} : JSON.parse(data.toString())
       if (['session.update', 'start'].includes(obj.type)) {
         if (mode === 'translate') report.target = obj.session?.audio?.output?.language
+        if (mode === 'qwen') report.session = obj.session
         if (mode === 'deny') send({ type: 'error', error: { code: 'denied' }, code: 'denied' })
         else if (mode === 'delayed')
           setTimeout(() => send({ type: oai ? 'session.updated' : 'ready' }), 180)
         else if (mode !== 'no-ready') send({ type: oai ? 'session.updated' : 'ready' })
+        return
+      }
+      if (mode === 'qwen' && obj.type === 'session.finish') {
+        report.finished = true
+        send({ type: 'session.finished' })
         return
       }
       if (mode === 'translate' && obj.type === 'session.close') {
@@ -210,6 +216,26 @@ export async function local() {
       }
       if (mode === 'meter') return
       const n = report.frames
+      if (mode === 'qwen') {
+        if (obj.type !== 'input_audio_buffer.append' || (n !== 10 && n !== 51)) return
+        const source = 'in-' + n,
+          id = 'out-' + n
+        const text = n === 10 ? '你好。' : '蓝天。'
+        send({
+          type: 'input_audio_buffer.speech_started',
+          item_id: source,
+          audio_start_ms: n === 10 ? 10 : 3922,
+        })
+        send({ type: 'input_audio_buffer.speech_stopped', item_id: source, audio_end_ms: n * 100 })
+        send({
+          type: 'conversation.item.created',
+          item: { role: 'assistant', id },
+          previous_item_id: source,
+        })
+        send({ type: 'response.text.delta', item_id: id, event_id: 'd-' + n, delta: text[0] })
+        send({ type: 'response.text.done', item_id: id, event_id: 'f-' + n, text })
+        return
+      }
       if (mode === 'translate') {
         if (obj.type !== 'session.input_audio_buffer.append') return
         if (n === 50 || n === 255) {

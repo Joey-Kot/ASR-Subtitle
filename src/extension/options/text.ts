@@ -23,6 +23,7 @@ import { generate, classify, type Result } from '../../generator/generate'
 import { fresh } from '../../asr/spec'
 import { openRow, openWorkflow } from './provider'
 import { workflowEditor } from './workflow'
+import { setTooltip } from '../tooltip'
 
 let active: AbortController | undefined
 let seq = 0
@@ -57,7 +58,7 @@ export async function renderText(
       item.setAttribute('aria-pressed', String(t.id === p.id))
       const title = node('span', '', () => connectionName(t))
       const model = node('small', '', () => t.model)
-      model.title = t.model
+      model.dataset.tooltip = t.model
       item.append(icon('code'), title, model)
       if (state.config.textId === t.id) item.append(node('small', 'in-use', '使用中'))
       else if (t.verified === false) item.append(node('small', 'error', '待验证'))
@@ -198,7 +199,7 @@ export function renderGenerate() {
   const card = section('Provider 生成器', '', 'file')
   const realtime = node('span', 'realtime', '仅支持实时流')
   onLanguage(realtime, () => {
-    realtime.title = t('只接受同一会话中持续上传音频、输入结束前返回文字且能继续识别下一句的服务。')
+    setTooltip(realtime, t('只接受同一会话中持续上传音频、输入结束前返回文字且能继续识别下一句的服务。'))
   })
   card.querySelector('.heading')!.append(realtime)
   const area1 = textarea(

@@ -114,6 +114,18 @@ await browserTest(async ({ lab, page, context, sw, options: p, tap, status, erro
     assert(Math.abs((await media(page)).time - frozen.time) < 0.075)
     assert((await tree()).includes('首句字幕。'))
     const paused = await media(other)
+    const reset = (await offsetButtons(cdp))[1]
+    const { model } = await cdp.send('DOM.getBoxModel', { nodeId: reset.nodeId })
+    const { border } = model
+    await other.mouse.move((border[0] + border[4]) / 2, (border[1] + border[5]) / 2)
+    const tooltip = async () =>
+      (await overlay(cdp)).children.find((x) => x.attributes?.includes('overflow-tooltip dark'))
+    await until(
+      async () => (await tooltip())?.children?.[0]?.nodeValue === 'Reset subtitle offset to 0 ms',
+      'offset tooltip',
+    )
+    await other.mouse.move(0, 0)
+    await until(async () => !(await tooltip())?.children?.length, 'offset tooltip dismissed')
     const adjust = async (index, count, expected) => {
       const buttons = await offsetButtons(cdp)
       await clickButton(other, cdp, buttons[index], count)

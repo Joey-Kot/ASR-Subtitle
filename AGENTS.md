@@ -93,6 +93,7 @@ flowchart LR
 | --- | --- |
 | [OpenAI Realtime](src/asr/presets/openai-realtime.json) | 默认 `gpt-live-transcribe`，用短期转写凭据连接；24 kHz 单声道 PCM16、20 ms 分包、客户端提交句尾 |
 | [OpenAI Realtime Translate](src/asr/presets/openai-realtime-translate.json) | `gpt-realtime-translate`，Bearer 请求头。`target_language` 有 13 个选项，必选且无预选值。`session.output_transcript.delta` 提供译文 |
+| [Qwen 3.8 LiveTranslate Flash Realtime](src/asr/presets/qwen-livetranslate.json) | 北京地域业务空间，默认译为英文。服务端 VAD 默认开启，关闭时改用说话人检测并省略静音时长。通过 `linked_item` 对齐原声 |
 | [Binary PCM template](src/asr/presets/binary.json) | 示例端点，演示就绪事件、16 kHz 裸 PCM 和按句回文，需要按服务协议配置 |
 
 [session.ts](src/asr/session.ts) 解释消息和会话时序，[net.ts](src/infra/net.ts) 负责收发与关闭。WebSocket 直接发送二进制音频，或将 Base64 音频放入 JSON；WebRTC 使用媒体音轨及数据通道；`dual` 以同一会话关联并发上传流和 SSE 或 NDJSON 事件流。单次提交音频后仅流式返回文字不属于支持的实时协议。

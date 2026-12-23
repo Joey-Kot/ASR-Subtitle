@@ -113,6 +113,30 @@ it('requires a target language and sends its code in the translation session onl
   translation.values.target_language = 'invalid'
   expect(() => compile(translation, 'demo')).toThrow(/target_language/)
 })
+it('binds Qwen to the Beijing workspace and validates only active VAD settings', () => {
+  const row = fresh(parseWorkflow(JSON.stringify(builtins[3])))
+  expect(() => compile(row, 'demo')).toThrow(/workspaceId/)
+  row.values.workspaceId = 'ws-demo'
+  const plan = compile(row, 'demo')
+  expect(plan.endpoint).toBe(
+    'wss://ws-demo.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model=qwen3.8-livetranslate-flash-realtime',
+  )
+  expect(plan.values).toMatchObject({
+    targetLanguage: 'en',
+    turnDetection: 'server_vad',
+    silenceDurationMs: 1000,
+  })
+  for (const ms of [200, 2000]) {
+    row.values.silenceDurationMs = ms
+    expect(compile(row, 'demo').values.silenceDurationMs).toBe(ms)
+  }
+  for (const ms of [199, 1000.5, 2001]) {
+    row.values.silenceDurationMs = ms
+    expect(() => compile(row, 'demo')).toThrow(/silenceDurationMs/)
+  }
+  row.values.turnDetection = 'speaker_detection'
+  expect(compile(row, 'demo').values).not.toHaveProperty('silenceDurationMs')
+})
 it.each([
   { schemaVersion: 2 },
   { mode: 'async_poll' },

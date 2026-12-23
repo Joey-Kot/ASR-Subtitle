@@ -22,7 +22,7 @@ ASR Subtitle 是一款桌面 Chromium 浏览器扩展。接入自己的**实时�
 
 ## 第一次开启字幕
 
-1. 在「ASR 引擎」选择模板。显示原文选「OpenAI 实时」，显示译文选「OpenAI 实时翻译」并指定目标语言。核对端点、模型、认证方式和音频格式，填入自己的密钥。[其他服务和自定义协议](#使用哪种引擎)
+1. 在「ASR 引擎」选择模板。显示原文选「OpenAI 实时」，显示译文选「OpenAI 实时翻译」或「Qwen 3.8 LiveTranslate Flash Realtime」并指定目标语言。核对端点、模型、认证方式和音频格式，填入自己的密钥。[其他服务和自定义协议](#使用哪种引擎)
 2. 选中文或英文样本，点击「测试」，允许访问目标服务。测试使用两句随包语音，会调用该服务，可能计费。现场播放、麦克风都不会送入测试。
 3. 点击「保存并选用」。回到正在播放的视频标签页，单击扩展图标。无需刷新网页或点选播放器。
 4. 关闭时再点该标签页的图标。切换前台不会换音源。在另一标签页点击图标会请求切换，预检失败时保留原会话。刷新、跨文档跳转或关闭目标标签页会停止识别。
@@ -72,6 +72,7 @@ ASR Subtitle 是一款桌面 Chromium 浏览器扩展。接入自己的**实时�
 
 - **OpenAI 实时**：可填写完整 WebSocket 地址，或在短期凭据模式下输入 HTTP(S) 根地址或路径前缀。默认 `wss://api.openai.com/v1/realtime?intent=transcription`，模型 `gpt-live-transcribe`，24 kHz 单声道 PCM16、20 ms 一包、客户端提交句尾。认证先用 Key 向同一服务的 `/v1/realtime/client_secrets` 换取短期凭据。[官方转写协议](https://developers.openai.com/api/docs/guides/realtime-transcription) · [短期凭据](https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create/)。
 - **OpenAI 实时翻译（OpenAI Realtime Translate）**：选择「目标语言」并填写 API Key，即可测试、保存并选用。模板使用 `gpt-realtime-translate` 和 `Authorization: Bearer …` 请求头，只显示译文。目标语言与界面语言、测试样本语种相互独立。[查看 Workflow](src/asr/presets/openai-realtime-translate.json)
+- **Qwen 3.8 LiveTranslate Flash Realtime**：填写阿里云百炼北京地域的业务空间 ID 和同地域的 API Key。自动识别原声语种，译文默认英文。服务端 VAD 默认开启，静音时长默认 1000 毫秒，可调为 200–2000 毫秒。关闭后改用说话人检测自动断句。[查看 Workflow](src/asr/presets/qwen-livetranslate.json)
 - **兼容服务**：只有上行消息、就绪事件、结果字段、断句方式都兼容时，才可以直接修改地址和模型。只接受 WebSocket `Authorization: Bearer …` 的服务可选择「认证请求头」。不支持短期凭据的服务请勿使用默认的换取方式。
 - **二进制模板**：演示如何先初始化、等待 `ready`，再发送 16 kHz 裸 PCM，按句接收文字。`asr.example.com` 是占位地址，须换成真实协议；模板本身不提供识别服务。
 - **其他协议**：直接粘贴 Workflow、编辑协议 JSON，或用生成器创建。可表达的协议及示例见 [Provider 契约](docs/provider-contract.md)。接口支持真正的流式输入是前提，还须使用扩展已实现的鉴权、编码和通道。
