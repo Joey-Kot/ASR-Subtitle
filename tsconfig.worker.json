@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "lib": ["ES2023", "WebWorker"]
+  },
+  "include": ["src/audio/encoder.worker.ts"],
+  "exclude": []
+}

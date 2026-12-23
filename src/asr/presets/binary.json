@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "Binary PCM",
+  "mode": "realtime_session",
+  "transport": "websocket",
+  "endpoint": "wss://asr.example.com/realtime",
+  "auth": { "kind": "none" },
+  "params": [
+    { "id": "model", "type": "text", "label": "模型", "default": "streaming", "required": true }
+  ],
+  "audio": [{ "codec": "pcm_s16le", "sampleRate": 16000, "channels": 1, "packetMs": 40 }],
+  "init": { "type": "start", "model": "{{param:model}}", "sample_rate": "{{audio:rate}}" },
+  "ready": { "path": "type", "equals": "ready" },
+  "turn": "server",
+  "finish": { "type": "finish" },
+  "events": [
+    { "path": "type", "equals": "partial", "kind": "replace", "id": "sentence_id", "text": "text" },
+    { "path": "type", "equals": "final", "kind": "final", "id": "sentence_id", "text": "text" },
+    { "path": "type", "equals": "error", "kind": "error", "code": "code" }
+  ]
+}

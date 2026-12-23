@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "ASR Subtitle · 实时字幕",
+  "description": "点击图标，使用自己的实时语音识别或翻译接口为当前标签页显示原文或译文字幕。可调整字体、背景和字幕位置。",
+  "homepage_url": "https://github.com/Joey-Kot/ASR-Subtitle",
+  "version": "0.3.2",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Start live captions",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "tabCapture",
+    "storage",
+    "offscreen",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*", "wss://*/*", "ws://*/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'"
+  }
+}

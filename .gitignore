@@ -1,0 +1,11 @@
+node_modules/
+dist/
+artifacts/
+coverage/
+test-results/
+playwright-report/
+.vite/
+.env
+.env.*
+*.local
+*.log

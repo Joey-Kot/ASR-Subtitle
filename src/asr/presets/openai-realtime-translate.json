@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "name": "OpenAI Realtime Translation",
+  "mode": "realtime_session",
+  "transport": "websocket",
+  "endpoint": "wss://api.openai.com/v1/realtime/translations?model=gpt-realtime-translate",
+  "auth": { "kind": "header", "name": "Authorization", "prefix": "Bearer " },
+  "params": [
+    {
+      "id": "target_language",
+      "label": "Target language",
+      "type": "select",
+      "required": true,
+      "choices": ["zh", "ja", "en", "ko", "fr", "de", "es", "pt", "it", "ru", "hi", "vi", "id"],
+      "help": "Choose Chinese (zh), Japanese (ja), or English (en)."
+    }
+  ],
+  "audio": [{ "codec": "pcm_s16le", "sampleRate": 24000, "channels": 1, "container": "raw" }],
+  "init": {
+    "type": "session.update",
+    "session": {
+      "audio": { "output": { "language": "{{param:target_language}}" } }
+    }
+  },
+  "ready": { "path": "type", "equals": "session.updated" },
+  "turn": "server",
+  "frame": { "type": "session.input_audio_buffer.append", "audio": "{{audio:base64}}" },
+  "finish": { "type": "session.close" },
+  "events": [
+    { "path": "type", "equals": "session.output_transcript.delta", "kind": "delta", "text": "delta" },
+    { "path": "type", "equals": "error", "kind": "error", "code": "error.code" },
+    { "path": "type", "equals": "session.closed", "kind": "end" }
+  ]
+}

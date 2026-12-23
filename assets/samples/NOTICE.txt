@@ -1,0 +1,13 @@
+ASR Subtitle — offline test prompts. Original project text synthesized locally with
+eSpeak NG 1.52.0 (standard formant voices; no third-party recording or TTS service).
+The project makes these generated sample recordings freely available for reuse.
+No eSpeak executable or voice data is bundled.
+22050 Hz / mono / PCM16. Rate 155 (cmn), 142 (en-us); 1.2 s between lines, 1.1 s at end.
+zh.wav: 大家好，欢迎使用实时字幕。 / 今天的天气非常好。
+en.wav: Hello, welcome to the caption test. / Today the sky is blue.
+Each sample is decoded locally and streamed in real time only when testing a provider.
+Approximate phrase windows in seconds (including the initial lead-in of each prompt):
+en: 0.000–2.682, 3.882–5.395, file duration 6.495.
+zh: 0.000–3.641, 4.841–7.363, file duration 8.463.
+Calibration speech onsets in seconds (10 ms PCM windows, RMS > 100):
+en: 0.010, 3.922. zh: 0.040, 4.881. Remeasure if the recordings change.

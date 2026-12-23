@@ -1,0 +1,15 @@
+ASR Subtitle
+Copyright (C) 2026 Joey Kot <joey.kot.x@gmail.com>
+
+This project is licensed under the GNU General Public License,
+version 3 or (at your option) any later version (GPL-3.0-or-later).
+See LICENSE for the full license text.
+
+Source code and build instructions
+https://github.com/Joey-Kot/ASR-Subtitle
+
+Bundled speech samples
+The English and Chinese test prompts were synthesized locally using
+eSpeak NG 1.52.0. The extension includes the generated WAV files, not
+the eSpeak NG engine or its voice data. See samples/NOTICE.txt in the
+extension or assets/samples/NOTICE.txt in the source tree for details.

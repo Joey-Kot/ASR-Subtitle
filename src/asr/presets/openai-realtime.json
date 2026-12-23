@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "name": "OpenAI Realtime",
+  "mode": "realtime_session",
+  "transport": "websocket",
+  "endpoint": "wss://api.openai.com/v1/realtime?intent=transcription",
+  "auth": { "kind": "openai" },
+  "params": [
+    {
+      "id": "model",
+      "label": "模型",
+      "type": "text",
+      "required": true,
+      "default": "gpt-live-transcribe",
+      "help": "此预设由客户端提交句尾。服务端断句请改用相应协议定义。"
+    }
+  ],
+  "audio": [
+    {
+      "codec": "pcm_s16le",
+      "sampleRate": 24000,
+      "channels": 1,
+      "packetMs": 20,
+      "container": "raw",
+      "tailPolicy": "short"
+    }
+  ],
+  "init": {
+    "type": "session.update",
+    "session": {
+      "type": "transcription",
+      "audio": {
+        "input": {
+          "format": { "type": "audio/pcm", "rate": "{{audio:rate}}" },
+          "transcription": { "model": "{{param:model}}" },
+          "turn_detection": null
+        }
+      }
+    }
+  },
+  "ready": { "path": "type", "equals": "session.updated" },
+  "turn": "client",
+  "commit": { "type": "input_audio_buffer.commit" },
+  "frame": { "type": "input_audio_buffer.append", "audio": "{{audio:base64}}" },
+  "events": [
+    {
+      "path": "type",
+      "equals": "input_audio_buffer.committed",
+      "kind": "start",
+      "id": "item_id",
+      "previous": "previous_item_id"
+    },
+    {
+      "path": "type",
+      "equals": "conversation.item.input_audio_transcription.delta",
+      "kind": "delta",
+      "id": "item_id",
+      "text": "delta",
+      "eventId": "event_id"
+    },
+    {
+      "path": "type",
+      "equals": "conversation.item.input_audio_transcription.completed",
+      "kind": "final",
+      "id": "item_id",
+      "text": "transcript",
+      "eventId": "event_id"
+    },
+    {
+      "path": "type",
+      "equals": "conversation.item.input_audio_transcription.failed",
+      "kind": "error",
+      "code": "error.code"
+    },
+    { "path": "type", "equals": "error", "kind": "error", "code": "error.code" }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "asr-subtitle",
+  "version": "0.3.2",
+  "license": "GPL-3.0-or-later",
+  "repository": "github:Joey-Kot/ASR-Subtitle",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json && tsc -p tsconfig.test.json",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "npm run build && node tests/e2e/run.mjs && node tests/e2e/interface.mjs && node tests/e2e/text.mjs && node tests/e2e/captions.mjs && node tests/e2e/media.mjs && node tests/e2e/paired.mjs && node tests/e2e/lifecycle.mjs && node tests/e2e/channels.mjs && node tests/e2e/auth.mjs && node tests/e2e/authoring.mjs",
+    "check": "npm run typecheck && npm run test:unit && npm run test:integration && npm run build",
+    "package": "npm run build && node scripts/package.mjs",
+    "test": "npm run check",
+    "test:compat": "npm run build && node tests/e2e/compat.mjs",
+    "test:release": "node tests/e2e/release.mjs",
+    "test:soak": "npm run build && node tests/e2e/soak.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "5.9",
+    "vitest": "^4.1.12",
+    "ws": "^8.23.4"
+  }
+}

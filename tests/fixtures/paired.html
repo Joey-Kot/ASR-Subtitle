@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Paired VOD fixture</title>
+<video controls style="width: 90vw; height: 75vh"></video>
+<button id="start">Play</button>
+<button id="pause">Pause</button>
+<script type="module">
+  const player = document.querySelector('video')
+  document.querySelector('#start').onclick = () => player.play()
+  document.querySelector('#pause').onclick = () => player.pause()
+  const ms = new MediaSource()
+  player.src = URL.createObjectURL(ms)
+  await new Promise((resolve) => (ms.onsourceopen = resolve))
+  const buf = ms.addSourceBuffer('video/mp4; codecs="avc1.42c01e, mp4a.40.2"')
+  buf.mode = 'sequence'
+  const segments = await Promise.all(
+    ['/init.mp4', '/local0.m4s', '/local1.m4s', '/local2.m4s'].map(async (p) =>
+      (await fetch(p)).arrayBuffer(),
+    ),
+  )
+  for (let i = 0; i < 8; i++)
+    for (const seg of segments) {
+      buf.appendBuffer(seg)
+      await new Promise((resolve) => (buf.onupdateend = resolve))
+    }
+  ms.endOfStream()
+</script>
